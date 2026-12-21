@@ -1,36 +1,45 @@
-# AutoProfile v4
+# AutoProfile v7
 
-A Windows x64 VODKA plugin that taps **Left Shift** once to select the default player. It starts a five-second timer when the game window gains focus and exits after the keypress.
+A Windows x64 VODKA plugin (loaded by VISE) that presses **Left Shift** the moment the profile screen appears, instead of after a fixed delay.
 
 ## Install
 
-1. Close VODKA. Download [AutoProfile.asi](AutoProfile.asi) using GitHub’s **Download raw file** button.
-2. Copy it to `vodka\app\mods\plugins\`, replacing any older AutoProfile.asi. The tested setup uses VISE to load ASI plugins.
-3. Launch normally. Keep the game focused and leave controller buttons and keyboard modifiers untouched until it selects your player.
+Close VODKA and copy `AutoProfile.asi` to `vodka\app\mods\plugins\`, replacing the old one.
 
-Hold **F** during the countdown to pick a different profile. Pressing an XInput controller button, Shift, Enter, Ctrl or Alt, or switching windows also cancels the countdown.
+## First launch: teach it the screen
 
-## Timing and troubleshooting
+1. Launch the game and wait for the profile screen.
+2. Press **F9**. You'll hear a beep, and the plugin saves `AutoProfile.fp` (the fingerprint) and `AutoProfile_capture.bmp` (what it saw) next to the plugin.
+3. Press Shift yourself this once.
 
-The plugin uses a timer. It cannot tell when pipeline compilation finishes. If the prompt appears late, select the player manually and increase the delay for future launches. Create `AutoProfile.ini` beside the plugin with these two lines:
+Open `AutoProfile_capture.bmp` to check it shows the profile screen. If it's black, switch the game to borderless or windowed mode and teach it again.
+
+## Every launch after that
+
+The plugin checks the game window 10 times a second. Once it matches the fingerprint for about 0.3 s, it presses Shift. If the screen is still there 2 s later, it presses once more.
+
+Hold **F** (or press a controller button, Shift, Enter, Ctrl or Alt) to cancel, for example to pick a different profile.
+
+To teach it again, delete `AutoProfile.fp`.
+
+## Options (`AutoProfile.ini` beside the plugin)
 
 ```ini
 [AutoProfile]
-DelayMs=10000
+Mode=detect          ; timer = old v4 behaviour (press after DelayMs)
+MatchTolerance=12    ; raise if it never matches, lower if it fires on the wrong screen
+TimeoutMs=120000     ; how long to watch for the screen
+LearnKey=120         ; virtual-key code, 120 = F9
+DelayMs=5000         ; timer mode only
 ```
 
-The default is 5000 milliseconds. Values outside 1000–30000 revert to the default. The plugin stops after 45 seconds total. A delay that is too long can send Shift after you have left the profile screen.
+## Log (`AutoProfile.log`)
 
-Check `AutoProfile.log` beside the plugin. “sent Shift once” means Windows accepted the keypress. It does not confirm the game selected a profile.
+- `closest so far: N (match needs 12 or less)`: written every 5 s while it watches. If N stays a little above the tolerance on the profile screen, raise `MatchTolerance` to just above N.
+- `profile screen detected …, sent Shift #1` then `screen passed`: it worked.
 
-To uninstall, close the game and remove AutoProfile.asi. The optional INI and log can also be removed.
-
-## Build from source
-
-The included binary was built with TinyCC 0.9.27 for Windows x64 using its compiler library. Equivalent command from the repository root with 64-bit TinyCC on PATH:
+## Build
 
 ```bat
 tcc -shared AutoProfile.c -o AutoProfile.asi -luser32 -lgdi32
 ```
-
-Tested binary SHA-256 is `5751cb2fa39bcecd25d25c2ca0ebc89f0dbaee97890ec6ef041a6c9096fd90c6`
